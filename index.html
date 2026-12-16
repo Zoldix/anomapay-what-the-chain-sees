@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What the Chain Sees — an honest privacy map for AnomaPay</title>
+<meta name="description" content="Step by step: what the public chain, your counterparty, and the proving service can see when you use AnomaPay — based on AnomaPay's own documentation.">
+<style>
+:root{--bg:#0d1117;--card:#161b22;--line:#30363d;--text:#e6edf3;--muted:#9da7b3;--accent:#f0b90b;--good:#3fb950;--warn:#d29922;--bad:#f85149}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+.wrap{max-width:880px;margin:0 auto;padding:24px 20px 64px}
+header{padding:48px 0 8px}h1{font-size:2.2rem;line-height:1.15;margin:0 0 12px}
+h1 span{color:var(--accent)}.sub{color:var(--muted);font-size:1.1rem;max-width:42rem}
+h2{margin:44px 0 12px;font-size:1.45rem}h3{margin:24px 0 8px}
+p,li{color:#c9d1d9}.muted{color:var(--muted)}a{color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:14px 0}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:#1c2128}.yes{color:var(--bad);font-weight:600}.no{color:var(--good);font-weight:600}.part{color:var(--warn);font-weight:600}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.8rem;color:var(--muted);margin-right:6px}
+.check li{margin:8px 0}footer{margin-top:56px;border-top:1px solid var(--line);padding-top:18px;color:var(--muted);font-size:.9rem}
+.callout{border-left:4px solid var(--accent);background:#1c2128;padding:14px 18px;border-radius:0 12px 12px 0;margin:18px 0}
+@media(max-width:640px){table{font-size:.85rem}th,td{padding:8px}h1{font-size:1.7rem}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<span class="tag">BNB Chain Privacy Hackathon</span><span class="tag">AnomaPay track</span><span class="tag">Non-code entry</span>
+<h1>What the <span>chain</span> sees</h1>
+<p class="sub">An evidence-based privacy map for AnomaPay: for every step — deposit, shielded transfer, withdraw — exactly who can see what. Built from AnomaPay's own documentation, including the limits it states itself.</p>
+</header>
+
+<h2>Why this page exists</h2>
+<p>On a public chain, once your address is known, your balance, transaction history, and counterparties are visible to anyone with an internet connection. AnomaPay answers this with a shielded pool: the pool's total balance is public, but who owns which tokens inside it is private, known only to the holder. Internal transfers between AnomaPay users are visible only to the users involved. <a href="https://docs.anoma.net/anoma-pay-introduction">[source]</a></p>
+<p>That is a real improvement — and it is not magic. Privacy tools fail their users when the limits are left in the fine print. This page puts the limits first.</p>
+
+<h2>The privacy map</h2>
+<table>
+<tr><th>Step</th><th>Public chain observer</th><th>Your counterparty</th><th>Proving / Transaction Service</th></tr>
+<tr>
+<td><strong>1. Deposit (shielding)</strong><br><span class="muted">Moving ERC20 tokens into the shielded pool</span></td>
+<td><span class="yes">Visible.</span> The deposit address is on-chain; addresses interacting with the forwarder contracts via Permit2 are visible.</td>
+<td><span class="no">Not involved.</span></td>
+<td><span class="part">Sees the request it processes.</span></td>
+</tr>
+<tr>
+<td><strong>2. Shielded transfer</strong><br><span class="muted">Paying another AnomaPay user inside the pool</span></td>
+<td><span class="no">Hidden.</span> The observer sees the Protocol Adapter interacting with the Transaction Service, not your address. Amounts are encrypted in the Resource Machine state. The recipient is known only to the sender.</td>
+<td><span class="part">Sees the payment they receive</span> — internal transfers are visible to the involved users.</td>
+<td><span class="part">Sees witness data</span> (sender, recipient, asset, amount) during processing. It cannot steal funds: the key authorizing resource consumption stays on your system.</td>
+</tr>
+<tr>
+<td><strong>3. Withdraw (unshielding)</strong><br><span class="muted">Moving funds back to a public address</span></td>
+<td><span class="yes">Visible.</span> The final withdrawal address is on-chain, including Permit2 forwarder interactions.</td>
+<td><span class="no">Not involved.</span></td>
+<td><span class="part">Sees the request it processes.</span></td>
+</tr>
+</table>
+<p class="muted">Sources: <a href="https://docs.anoma.net/anoma-pay-privacy-guarantees">Privacy Guarantees</a>, <a href="https://docs.anoma.net/anoma-pay-introduction">Introduction</a> (docs last updated 2 April 2026).</p>
+
+<div class="callout">
+<strong>The one-sentence version:</strong> AnomaPay hides the middle of your payment — who paid whom, and how much — but the doors in and out are public, and the service that builds your proof sees the metadata while it works. Use it with those three facts in mind and it does what it promises.
+</div>
+
+<h2>How a shielded payment actually flows</h2>
+<ol>
+<li><strong>You sign an intent</strong> — “send 10 USDC to Bob” — with your in-browser wallet or passkey, and send it to the Transaction Service.</li>
+<li><strong>The Transaction Service orchestrates</strong>: it checks the request, forwards it for proving, and packages the result into a transaction object.</li>
+<li><strong>The Proving Service generates zero-knowledge proofs</strong> (Anoma Resource Machine proofs) attesting you have the funds and permission to spend them, without revealing your private key or history.</li>
+<li><strong>The Protocol Adapter settles on-chain</strong>: the smart contract on each supported chain verifies the proofs via the Risc0 verifier and updates balances. Gas is abstracted — you can pay gas in any token as part of the payment, and you need no special hardware for proof generation.</li>
+</ol>
+<p class="muted">Source: <a href="https://docs.anoma.net/anoma-pay-architecture">Architecture Overview</a>. AnomaPay V1 is live on Ethereum, BNB Smart Chain, Arbitrum, Monad, and Stable, supporting USDC, USDT, USDT0, ETH, XAUm, MON, STABLE, WBTC, and XAN via <a href="https://anomapay.app/">anomapay.app</a>. <a href="https://docs.anoma.net/anoma-pay-introduction">[source]</a></p>
+
+<h2>Where privacy leaks back: behavior, not cryptography</h2>
+<p>The shielded middle can be re-linked by what happens at the public edges. These are general properties of shielded pools, not AnomaPay-specific flaws:</p>
+<ul>
+<li><strong>Identical amounts.</strong> Deposit 1,000 USDT and withdraw 1,000 USDT shortly after, and an observer has a short candidate list.</li>
+<li><strong>Timing.</strong> A withdrawal minutes after a deposit, in a quiet pool, narrows the anonymity set.</li>
+<li><strong>Address reuse.</strong> Withdrawing to the same public address you deposited from — or one already linked to your identity — reconnects the chain of events.</li>
+<li><strong>Off-chain disclosure.</strong> Screenshots, invoices, and chat messages often reveal more than the chain does.</li>
+</ul>
+
+<h2>Practical checklist</h2>
+<ul class="check">
+<li>☐ Treat deposit and withdrawal addresses as public — because they are.</li>
+<li>☐ Withdraw to a fresh address that is not already linked to your deposit address or identity.</li>
+<li>☐ Avoid withdrawing the exact deposited amount; split or vary amounts where practical.</li>
+<li>☐ Leave time between deposit and withdrawal; busier pools mean larger anonymity sets.</li>
+<li>☐ Remember the proving/transaction service sees metadata during processing — it cannot take your funds, but it is a party you are trusting with visibility.</li>
+<li>☐ Keep your authorization key/passkey safe: it never leaves your system, which also means losing it is your problem.</li>
+<li>☐ Verify you are on the official app and docs before signing anything.</li>
+</ul>
+
+<h2>Chapter: private payments for AI agents, with guardrails</h2>
+<p>AI agents that pay contributors, APIs, or other agents are an official idea for this track — and an agent with a wallet and no brakes is a liability. Privacy makes the guardrails more important, not less: a shielded payment is harder for outsiders to audit, so the controls must live in the agent's own workflow. A minimal, honest setup:</p>
+<div class="card">
+<h3>1. Confirm before signing</h3>
+<p>The agent prepares a payment intent; a human approves the exact summary — chain, recipient, asset, amount, fee bound — before the first signature of a session, and again whenever any of those change. No silent signing.</p>
+<h3>2. Simulate before broadcast</h3>
+<p>Dry-run every state-changing action. If simulation fails or shows unexpected movement, stop and report — never retry a broadcast whose outcome is unknown without checking on-chain state first.</p>
+<h3>3. Spend caps and allowlists</h3>
+<p>Per-payment and per-day caps, recipient allowlists, and exact-amount approvals only. An agent that can pay anyone any amount will eventually do exactly that, whether through a bug or a prompt injection.</p>
+<h3>4. Fail closed</h3>
+<p>Ambiguous recipient, amount, or chain means ask, don't guess. Errors mid-flow mean stop and surface the state, not automatic retries.</p>
+<h3>5. Selective audit trail</h3>
+<p>Keep a private, append-only log of intents, approvals, and settlements so the owner can audit what the agent did — privacy from the public, accountability to the principal.</p>
+</div>
+<p>None of this requires new cryptography. It requires treating an agent's wallet with the same discipline as any production system that moves money — and being honest that the shielded pool hides the payment from the public, not from the operator services or from the agent's own logs.</p>
+
+<h2>What this entry is — and is not</h2>
+<p>This is a non-code, LLM-assisted education entry for the AnomaPay track of the BNB Chain Privacy Hackathon, whose brief explicitly welcomes non-code and LLM-assisted entries and lists privacy education as an official idea. Every factual claim about AnomaPay above traces to its official documentation, linked inline. It is not financial advice, not an audit of AnomaPay, and makes no earnings claims. Where the documentation states a limit, this page repeats the limit.</p>
+
+<footer>
+Sources: <a href="https://docs.anoma.net/anoma-pay-introduction">docs.anoma.net/anoma-pay-introduction</a> ·
+<a href="https://docs.anoma.net/anoma-pay-privacy-guarantees">privacy-guarantees</a> ·
+<a href="https://docs.anoma.net/anoma-pay-architecture">architecture</a> ·
+<a href="https://www.bnbchain.org/en/blog/introducing-the-bnb-chain-privacy-hackathon-with-65-000-in-base-prizes">BNB Chain hackathon announcement</a><br>
+Built with LLM assistance, disclosed per the track brief. Documentation accessed December 2026; AnomaPay docs last updated 2 April 2026 — check the sources for current details.
+</footer>
+</div>
+</body>
+</html>
